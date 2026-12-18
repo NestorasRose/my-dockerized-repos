@@ -30,7 +30,7 @@ services:
 
   dbwms:
     container_name: DBwms
-    image: postgres
+    image: postgres:17
     restart: always
     volumes:
       - ./tmp/dbwms:/var/lib/postgresql/data
@@ -43,8 +43,13 @@ services:
     build: ./wms
     container_name: wms
     command: bash -c "rm -f tmp/pids/server.pid && bundle exec rails s -p 9411 -b '0.0.0.0'"
+    # Run as the host user, so files written to the mounted ./wms (tmp, log,
+    # db/structure.sql, Gemfile.lock) are not owned by root. Override with
+    # WMS_UID/WMS_GID if your user is not 1000.
+    user: "${WMS_UID:-1000}:${WMS_GID:-1000}"
     environment:
       - DATABASE_URL=postgres://postgres@dbwms
+      - HOME=/tmp
     volumes:
       - ./wms:/app:cached
       - /app/node_modules
