@@ -34,6 +34,8 @@ services:
     restart: always
     volumes:
       - ./tmp/dbwms:/var/lib/postgresql/data
+      # Creates wms_owner and wms_app on a fresh data directory only.
+      - ./wms/db/roles.sql:/docker-entrypoint-initdb.d/01_wms_roles.sql:ro
     environment:
       POSTGRES_PASSWORD: password
     networks:
@@ -47,8 +49,9 @@ services:
     # db/structure.sql, Gemfile.lock) are not owned by root. Override with
     # WMS_UID/WMS_GID if your user is not 1000.
     user: "${WMS_UID:-1000}:${WMS_GID:-1000}"
+    # No DATABASE_URL: it would override both connections in wms's
+    # config/database.yml, which run as different roles.
     environment:
-      - DATABASE_URL=postgres://postgres@dbwms
       - HOME=/tmp
     volumes:
       - ./wms:/app:cached
