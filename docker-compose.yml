@@ -1,4 +1,3 @@
-version: "3"
 services:
   sql:
     container_name: DB
@@ -10,25 +9,6 @@ services:
       POSTGRES_PASSWORD: password
     networks:
       - nestoras
-  simple-ecommerce:
-    build: ./simple-ecommerce
-    container_name: Simple-Ecommerce
-    command: bash -c "rm -f tmp/pids/server.pid && bundle exec rails s -p 1149 -b '0.0.0.0'"
-    environment:
-      - DATABASE_URL=postgres://postgres@sql
-    volumes:
-      - ./simple-ecommerce:/app:cached
-      - /app/node_modules
-    ports:
-      - 1149:1149
-    depends_on:
-      - sql
-    networks:
-      - nestoras
-    links:
-      - mailcatch
-    stdin_open: true
-    tty: true
 
   esscentials:
     build: ./esscentials
@@ -45,8 +25,35 @@ services:
       - sql
     networks:
       - nestoras
-    links:
-      - mailcatch
+    stdin_open: true
+    tty: true
+
+  dbwms:
+    container_name: DBwms
+    image: postgres
+    restart: always
+    volumes:
+      - ./tmp/dbwms:/var/lib/postgresql/data
+    environment:
+      POSTGRES_PASSWORD: password
+    networks:
+      - nestoras
+
+  wms:
+    build: ./wms
+    container_name: wms
+    command: bash -c "rm -f tmp/pids/server.pid && bundle exec rails s -p 9411 -b '0.0.0.0'"
+    environment:
+      - DATABASE_URL=postgres://postgres@dbwms
+    volumes:
+      - ./wms:/app:cached
+      - /app/node_modules
+    ports:
+      - 9411:9411
+    depends_on:
+      - dbwms
+    networks:
+      - nestoras
     stdin_open: true
     tty: true
 
@@ -54,8 +61,7 @@ services:
     container_name: Mailcatch
     image: schickling/mailcatcher
     ports:
-      - 1026:1026
-      - 1081:1081
+      - 1080:1080
     networks:
       - nestoras
 
@@ -69,6 +75,7 @@ services:
       POSTGRES_PASSWORD: password
     networks:
       - nestoras
+
   erm:
     build: ./erm
     container_name: ERM
@@ -85,13 +92,26 @@ services:
       - dberm
     networks:
       - nestoras
-    links:
-      - mailcatch
     stdin_open: true
     tty: true
 
-volumes:
-  database_data:
+  # Android emulator for ERM's native app (erm/mobile/android).
+  # Opt-in: docker-compose --profile android up -d android
+  android:
+    image: budtmo/docker-android:emulator_14.0
+    container_name: tkolab-android
+    profiles:
+      - android
+    devices:
+      - /dev/kvm
+    environment:
+      EMULATOR_DEVICE: Samsung Galaxy S10
+      WEB_VNC: "true"
+    ports:
+      - 6080:6080
+    networks:
+      - nestoras
+
 networks:
   nestoras:
     driver: bridge
