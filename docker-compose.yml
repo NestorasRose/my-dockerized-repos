@@ -120,6 +120,29 @@ services:
     networks:
       - nestoras
 
+  # Android emulator for the WMS handheld app (wms/mobile/android), its own
+  # device so the two apps never share a broken emulator state.
+  # Opt-in: docker-compose --profile wms-android up -d wms-android
+  # Screen: http://localhost:6081/vnc.html. wms/bin/android builds and installs.
+  wms-android:
+    image: budtmo/docker-android:emulator_14.0
+    container_name: wms-android
+    profiles:
+      - wms-android
+    devices:
+      - /dev/kvm
+    environment:
+      # A handheld-sized screen (TC22-like); the S10 profile ran out of memory here.
+      EMULATOR_DEVICE: Nexus 5
+      WEB_VNC: "true"
+      # The default GPU (Vulkan on lavapipe) crashed it at start; SwiftShader
+      # is slower but steady, and 1.5 GB leaves room for Rails and Postgres.
+      EMULATOR_ADDITIONAL_ARGS: "-gpu swiftshader_indirect -memory 1536 -cores 2 -no-snapshot -no-audio"
+    ports:
+      - 6081:6080
+    networks:
+      - nestoras
+
 networks:
   nestoras:
     driver: bridge
